@@ -2649,48 +2649,519 @@ footer::before{
     transition-duration:.01ms!important;
   }
 }
-body{min-width:0;}
-img,svg,video{max-width:100%;}
+/* ---------- Final responsive + safe animation fixes ---------- */
+html{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+}
 
-@media (max-width:900px){
-  /* Feature cards: previews sit below the text instead of overlapping it */
-  .feature-grid{grid-template-columns:1fr;}
+body{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:hidden;
+  position:relative;
+}
+
+main,
+section,
+footer,
+.nav,
+.hero,
+.trust-strip{
+  max-width:100%;
+  overflow-x:clip;
+}
+
+img,
+svg,
+video,
+canvas{
+  max-width:100%;
+}
+
+.wrap{
+  max-width:calc(100% - 64px);
+}
+
+/* Keep the visual glow animation, but never let it create a horizontal blank area */
+body::after{
+  inset:-8%;
+  max-width:116vw;
+  transform-origin:center;
+}
+
+section::before,
+.hero::before,
+.hero::after,
+.pc-demo::before,
+.creator-ring{
+  pointer-events:none;
+}
+
+/* Smooth animated polish without layout shifting */
+.brand-mark{
+  animation:brand-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes brand-pulse{
+  0%,100%{box-shadow:inset 0 1px rgba(255,255,255,.11),0 0 9px rgba(104,119,255,.35),0 0 17px rgba(213,83,193,.15)}
+  50%{box-shadow:inset 0 1px rgba(255,255,255,.15),0 0 15px rgba(104,119,255,.52),0 0 28px rgba(213,83,193,.22)}
+}
+
+.pc-demo{
+  animation:demo-float 7s ease-in-out infinite;
+  will-change:transform;
+}
+
+@keyframes demo-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+
+.feature-card,
+.state-card,
+.download-card,
+.creator-card,
+.control-visual{
+  will-change:transform;
+}
+
+.feature-card:hover,
+.state-card:hover,
+.download-card:hover,
+.creator-card:hover{
+  transform:translateY(-5px);
+}
+
+/* Tablet and small laptop */
+@media (max-width:1080px){
+  .wrap{
+    width:min(var(--max),calc(100% - 40px));
+    max-width:calc(100% - 40px);
+  }
+
+  .hero-grid{
+    grid-template-columns:1fr;
+    min-height:auto;
+  }
+
+  .pc-demo{
+    justify-self:center;
+    width:100%;
+    max-width:720px;
+  }
+
+  .feature-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
   .feature-card,
-  .feature-card.wide{grid-column:auto;min-height:0;}
+  .feature-card.wide{
+    grid-column:auto;
+  }
+}
+
+/* Mobile menu and stacked layout */
+@media (max-width:900px){
+  .wrap{
+    width:calc(100% - 32px);
+    max-width:calc(100% - 32px);
+  }
+
+  section{
+    padding:74px 0;
+  }
+
+  .hero{
+    min-height:auto;
+  }
+
+  .hero-grid{
+    gap:36px;
+    padding:46px 0 42px;
+  }
+
+  .hero-copy{
+    text-align:center;
+  }
+
+  .hero-copy h1,
+  .hero-copy .lead{
+    margin-inline:auto;
+  }
+
+  .hero-actions,
+  .hero-facts{
+    justify-content:center;
+  }
+
+  .pc-demo{
+    max-width:100%;
+  }
+
+  .monitor{
+    max-width:100%;
+  }
+
+  .feature-grid,
+  .state-grid,
+  .download-grid,
+  .support-grid,
+  .creator-grid{
+    grid-template-columns:1fr;
+  }
+
+  .feature-card,
+  .feature-card.wide{
+    grid-column:auto;
+    min-height:0;
+  }
+
   .feature-visual{
     position:relative;
-    right:auto;bottom:auto;left:auto;
+    right:auto;
+    bottom:auto;
+    left:auto;
     margin-top:24px;
   }
 
-  .pc-demo{max-width:100%;}
-  .expanded-static{width:100%;}
-  .edge-demo-island{width:min(310px,100%);}
-  .control-visual{min-height:320px;}
-  .privacy-visual{min-height:340px;}
-  .footer-bottom{flex-direction:column;gap:8px;}
-
-  /* Stop background glows from forcing sideways scroll */
-  body::after{inset:-6%;filter:blur(40px);}
-  section::before{width:360px;height:360px;}
-}
-
-@media (max-width:650px){
-  .download-card{min-height:0;padding:26px;}
-  .download-card h3{font-size:24px;}
-  .install-step{grid-template-columns:30px 1fr;gap:12px;padding:16px;}
-  .install-step-number{width:30px;height:30px;}
-  .creator-card{min-height:320px;padding:28px;}
-  .privacy-message{right:14px;bottom:14px;left:14px;padding:14px;}
-  .shortcut{flex-wrap:wrap;}
-  .section-heading p{font-size:16px;}
-}
-
-@media (max-width:560px){
-  .footer-grid{grid-template-columns:1fr;gap:28px;}
+  .static-music,
   .music-static,
-  .static-music{max-width:100%;}
-  .compact-static{width:150px;}
+  .static-dock,
+  .static-sliders,
+  .ring-demo,
+  .expanded-static{
+    max-width:100%;
+  }
+
+  .state-card{
+    min-height:0;
+  }
+
+  .state-demo{
+    min-height:205px;
+  }
+
+  .control-row,
+  .control-row.reverse{
+    grid-template-columns:1fr;
+    gap:34px;
+    padding:52px 0;
+  }
+
+  .control-row.reverse .control-copy{
+    order:0;
+  }
+
+  .control-visual{
+    min-height:320px;
+  }
+
+  .edge-demo-island{
+    width:min(310px,100%);
+  }
+
+  .edge-demo-shell::before{
+    inset:-16px;
+  }
+
+  .privacy-visual{
+    min-height:340px;
+  }
+
+  .download-card{
+    min-height:0;
+  }
+
+  .footer-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .footer-bottom{
+    flex-direction:column;
+    gap:8px;
+  }
+
+  body::after{
+    inset:-4%;
+    filter:blur(38px);
+  }
+
+  section::before{
+    width:300px;
+    height:300px;
+    filter:blur(58px);
+  }
+
+  #features::before,
+  #controls::before{
+    right:-150px;
+  }
+
+  #how::before,
+  #download::before{
+    left:-150px;
+  }
+
+  .hero::after{
+    right:-210px;
+    width:360px;
+    height:360px;
+  }
+
+  .creator-ring{
+    right:-190px;
+  }
+}
+
+/* Phones */
+@media (max-width:650px){
+  .wrap{
+    width:calc(100% - 28px);
+    max-width:calc(100% - 28px);
+  }
+
+  h1{
+    font-size:clamp(36px,10.8vw,42px);
+  }
+
+  h2{
+    font-size:clamp(30px,8.8vw,35px);
+  }
+
+  .hero-grid{
+    padding:38px 0 34px;
+  }
+
+  .hero-copy .lead{
+    font-size:15.5px;
+    line-height:1.6;
+  }
+
+  .hero-actions{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  .hero-actions .btn{
+    width:100%;
+  }
+
+  .hero-facts{
+    justify-content:flex-start;
+    text-align:left;
+  }
+
+  .monitor{
+    margin-inline:auto;
+    padding:5px;
+    border-radius:14px;
+  }
+
+  .screen{
+    border-radius:9px;
+  }
+
+  .desktop-icons{
+    display:none;
+  }
+
+  .taskbar{
+    height:25px;
+  }
+
+  .taskbar-app{
+    width:16px;
+    height:16px;
+  }
+
+  .taskbar-app svg{
+    width:12px;
+    height:12px;
+  }
+
+  .island{
+    width:112px;
+    height:24px;
+  }
+
+  .island[data-state="music"]{
+    width:min(210px,78vw);
+    height:34px;
+  }
+
+  .island[data-state="expanded"]{
+    width:min(268px,82vw);
+    height:238px;
+    border-radius:23px;
+  }
+
+  .external-hide{
+    left:calc(100% + 5px);
+    width:24px;
+    height:24px;
+  }
+
+  .external-hide svg{
+    width:11px;
+    height:11px;
+  }
+
+  .feature-card,
+  .state-card,
+  .download-card,
+  .creator-card{
+    padding:24px;
+    border-radius:22px;
+  }
+
+  .feature-card{
+    min-height:0;
+  }
+
+  .trust-grid{
+    grid-template-columns:1fr;
+  }
+
+  .trust-item + .trust-item{
+    border-top:1px solid var(--line);
+    border-left:0;
+  }
+
+  .control-visual{
+    min-height:300px;
+    border-radius:23px;
+  }
+
+  .edge-demo-island{
+    width:min(240px,100%);
+  }
+
+  .mode-picker{
+    display:grid;
+    width:100%;
+    grid-template-columns:1fr 1fr;
+  }
+
+  .mode-picker button{
+    padding:8px 12px;
+  }
+
+  .privacy-message{
+    right:14px;
+    bottom:14px;
+    left:14px;
+    align-items:flex-start;
+    padding:14px;
+  }
+
+  .privacy-shield{
+    width:44px;
+    height:44px;
+  }
+
+  .download-card h3{
+    font-size:24px;
+  }
+
+  .download-card .btn{
+    width:100%;
+  }
+
+  .install-step{
+    grid-template-columns:30px 1fr;
+    gap:12px;
+    padding:16px;
+  }
+
+  .install-step-number{
+    width:30px;
+    height:30px;
+  }
+
+  .shortcut{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .keys{
+    flex-wrap:wrap;
+  }
+
+  .creator-card{
+    min-height:320px;
+  }
+
+  .creator-ring{
+    right:-220px;
+    bottom:-190px;
+  }
+
+  .footer-grid{
+    grid-template-columns:1fr;
+    gap:28px;
+  }
+
+  .footer-bottom{
+    flex-direction:column;
+  }
+}
+
+/* Very small phones */
+@media (max-width:380px){
+  .wrap{
+    width:calc(100% - 24px);
+    max-width:calc(100% - 24px);
+  }
+
+  h1{
+    font-size:34px;
+  }
+
+  .btn{
+    padding:0 16px;
+  }
+
+  .compact-static{
+    width:142px;
+  }
+
+  .hide-static{
+    width:28px;
+    height:28px;
+  }
+
+  .music-static,
+  .static-music{
+    width:100%;
+  }
+
+  .app-logo{
+    width:26px;
+    height:26px;
+  }
+
+  .expanded-static{
+    width:100%;
+  }
+
+  .island[data-state="music"]{
+    width:196px;
+  }
+
+  .island[data-state="expanded"]{
+    width:250px;
+  }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion:reduce){
+  .brand-mark,
+  .pc-demo{
+    animation:none!important;
+  }
 }
 </style>
 </head>
