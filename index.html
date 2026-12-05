@@ -6,6 +6,47 @@
 <meta name="theme-color" content="#030304">
 <title>GlassIsland — Dynamic Island for Windows</title>
 <meta name="description" content="GlassIsland brings media controls, volume, brightness and quick-launch apps into a Dynamic Island-style control surface for Windows.">
+<meta name="google-site-verification" content="A48KPROxT5A34WdDz5JB44eaDB_9_r92EKeuQK99OKI" />
+meta name="keywords" content="GlassIsland, Dynamic Island for Windows, Windows 11 dynamic island, Windows 10 dynamic island, Windows media controls, volume control app, monitor brightness control, DDC/CI brightness, external monitor brightness Windows, RGB edge lighting, Spotify controls Windows, YouTube media controls, quick launch dock, notch app for Windows, free Windows utility">
+<meta name="author" content="GlassIsland">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="application-name" content="GlassIsland">
+<link rel="canonical" href="https://glass-island.vercel.app/">
+
+<meta name="geo.region" content="IN">
+<meta name="geo.placename" content="India">
+<meta name="language" content="English">
+<meta name="distribution" content="global">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GlassIsland">
+<meta property="og:title" content="GlassIsland — Dynamic Island for Windows">
+<meta property="og:description" content="Media controls, volume, monitor brightness, RGB edge lighting and a quick-launch dock in one Dynamic Island-style surface for Windows 10 and 11.">
+<meta property="og:url" content="https://glass-island.vercel.app/">
+<meta property="og:image" content="https://glass-island.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GlassIsland — Dynamic Island for Windows">
+<meta name="twitter:description" content="Media, volume, brightness, RGB lighting and app shortcuts in one compact island for Windows 10 and 11.">
+<meta name="twitter:image" content="https://glass-island.vercel.app/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "GlassIsland",
+  "url": "https://glass-island.vercel.app/",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "UtilitiesApplication",
+  "softwareVersion": "7.0.2",
+  "keywords": "Dynamic Island for Windows, Windows media controls, monitor brightness, DDC/CI, RGB edge lighting",
+  "description": "A Dynamic Island-style media and system control surface for Windows with media controls, volume, monitor brightness, RGB edge lighting and app shortcuts.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -2607,6 +2648,49 @@ footer::before{
     animation-iteration-count:1!important;
     transition-duration:.01ms!important;
   }
+}
+body{min-width:0;}
+img,svg,video{max-width:100%;}
+
+@media (max-width:900px){
+  /* Feature cards: previews sit below the text instead of overlapping it */
+  .feature-grid{grid-template-columns:1fr;}
+  .feature-card,
+  .feature-card.wide{grid-column:auto;min-height:0;}
+  .feature-visual{
+    position:relative;
+    right:auto;bottom:auto;left:auto;
+    margin-top:24px;
+  }
+
+  .pc-demo{max-width:100%;}
+  .expanded-static{width:100%;}
+  .edge-demo-island{width:min(310px,100%);}
+  .control-visual{min-height:320px;}
+  .privacy-visual{min-height:340px;}
+  .footer-bottom{flex-direction:column;gap:8px;}
+
+  /* Stop background glows from forcing sideways scroll */
+  body::after{inset:-6%;filter:blur(40px);}
+  section::before{width:360px;height:360px;}
+}
+
+@media (max-width:650px){
+  .download-card{min-height:0;padding:26px;}
+  .download-card h3{font-size:24px;}
+  .install-step{grid-template-columns:30px 1fr;gap:12px;padding:16px;}
+  .install-step-number{width:30px;height:30px;}
+  .creator-card{min-height:320px;padding:28px;}
+  .privacy-message{right:14px;bottom:14px;left:14px;padding:14px;}
+  .shortcut{flex-wrap:wrap;}
+  .section-heading p{font-size:16px;}
+}
+
+@media (max-width:560px){
+  .footer-grid{grid-template-columns:1fr;gap:28px;}
+  .music-static,
+  .static-music{max-width:100%;}
+  .compact-static{width:150px;}
 }
 </style>
 </head>
