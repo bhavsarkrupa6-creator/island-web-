@@ -1,0 +1,3725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030304">
+<title>GlassIsland — Dynamic Island for Windows</title>
+<meta name="description" content="GlassIsland brings media controls, volume, brightness and quick-launch apps into a Dynamic Island-style control surface for Windows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+
+<style>
+:root{
+  --black:#000;
+  --bg:#040405;
+  --surface:#0b0b0e;
+  --surface-2:#111115;
+  --surface-3:#17171c;
+  --text:#f5f5f7;
+  --muted:#9999a2;
+  --quiet:#6b6b74;
+  --line:rgba(255,255,255,.085);
+  --line-strong:rgba(255,255,255,.16);
+  --blue:#4d9dff;
+  --violet:#8375ff;
+  --pink:#e66fcf;
+  --cyan:#4dd9ed;
+  --green:#30d158;
+  --amber:#ffbd4a;
+  --spring:cubic-bezier(.32,.72,0,1);
+  --max:1240px;
+}
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:64px;
+}
+
+body{
+  min-width:360px;
+  overflow-x:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"DM Sans",sans-serif;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+
+body.menu-open{
+  overflow:hidden;
+}
+
+body::before{
+  position:fixed;
+  z-index:-3;
+  inset:0;
+  background:
+    radial-gradient(circle at 10% 14%,rgba(64,120,255,.115),transparent 26%),
+    radial-gradient(circle at 89% 23%,rgba(217,76,202,.09),transparent 26%),
+    radial-gradient(circle at 76% 69%,rgba(71,220,222,.065),transparent 25%),
+    radial-gradient(circle at 18% 85%,rgba(129,83,255,.08),transparent 28%),
+    #040405;
+  content:"";
+}
+
+body::after{
+  position:fixed;
+  z-index:-2;
+  inset:-18%;
+  background:
+    radial-gradient(circle at 31% 35%,rgba(87,102,255,.075),transparent 22%),
+    radial-gradient(circle at 68% 54%,rgba(230,83,185,.055),transparent 21%);
+  filter:blur(50px);
+  opacity:.8;
+  animation:ambient-drift 20s ease-in-out infinite alternate;
+  pointer-events:none;
+  content:"";
+}
+
+@keyframes ambient-drift{
+  0%{transform:translate3d(-2%,0,0) scale(1)}
+  50%{transform:translate3d(2%,-1%,0) scale(1.04)}
+  100%{transform:translate3d(0,2%,0) scale(1.02)}
+}
+
+a{
+  color:inherit;
+  text-decoration:none;
+}
+
+button{
+  border:0;
+  background:none;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+}
+
+img{
+  display:block;
+  max-width:100%;
+}
+
+svg{
+  display:block;
+}
+
+::selection{
+  background:#5868d9;
+  color:#fff;
+}
+
+.wrap{
+  width:min(var(--max),calc(100% - 64px));
+  margin-inline:auto;
+}
+
+h1,
+h2,
+h3,
+.display{
+  font-family:"Manrope",sans-serif;
+  letter-spacing:-.045em;
+  line-height:1.04;
+}
+
+h1{
+  max-width:680px;
+  font-size:clamp(48px,5.7vw,78px);
+  font-weight:800;
+}
+
+h2{
+  max-width:800px;
+  font-size:clamp(36px,4.35vw,58px);
+  font-weight:800;
+}
+
+h3{
+  font-size:20px;
+  font-weight:700;
+  letter-spacing:-.025em;
+}
+
+p{
+  color:var(--muted);
+}
+
+.eyebrow{
+  margin-bottom:15px;
+  color:#b0aaff;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+}
+
+.gradient-text{
+  background:linear-gradient(105deg,#fff 12%,#ccc7ff 50%,#86d5ff 82%,#ed9cdb);
+  color:transparent;
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+
+.btn{
+  display:inline-flex;
+  min-height:46px;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:0 22px;
+  border:1px solid transparent;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:700;
+  transition:
+    transform .28s var(--spring),
+    background .2s,
+    border-color .2s,
+    box-shadow .28s;
+}
+
+.btn svg{
+  width:17px;
+  height:17px;
+  fill:currentColor;
+}
+
+.btn:hover{
+  transform:translateY(-2px);
+}
+
+.btn:active{
+  transform:scale(.97);
+}
+
+.btn-primary{
+  background:#f5f5f7;
+  color:#08080a;
+  box-shadow:0 10px 34px rgba(255,255,255,.09);
+}
+
+.btn-primary:hover{
+  background:#fff;
+  box-shadow:0 14px 42px rgba(255,255,255,.15);
+}
+
+.btn-secondary{
+  border-color:var(--line-strong);
+  background:rgba(255,255,255,.055);
+  color:#fff;
+}
+
+.btn-secondary:hover{
+  background:rgba(255,255,255,.1);
+}
+
+section{
+  position:relative;
+  padding:108px 0;
+  border-top:1px solid var(--line);
+}
+
+section::before{
+  position:absolute;
+  z-index:-1;
+  width:620px;
+  height:620px;
+  border-radius:50%;
+  filter:blur(80px);
+  opacity:.22;
+  pointer-events:none;
+  content:"";
+}
+
+#features::before{
+  top:5%;
+  right:-350px;
+  background:rgba(116,78,255,.23);
+}
+
+#how::before{
+  bottom:-250px;
+  left:-360px;
+  background:rgba(40,151,255,.2);
+}
+
+#controls::before{
+  top:27%;
+  right:-390px;
+  background:rgba(225,70,188,.18);
+}
+
+#download::before{
+  top:0;
+  left:-390px;
+  background:rgba(66,210,218,.13);
+}
+
+.section-heading{
+  margin-bottom:52px;
+}
+
+.section-heading h2{
+  margin-bottom:17px;
+}
+
+.section-heading p{
+  max-width:650px;
+  font-size:18px;
+  line-height:1.65;
+}
+
+.center{
+  text-align:center;
+}
+
+.center h2,
+.center p{
+  margin-inline:auto;
+}
+
+/* Navigation */
+
+.nav{
+  position:sticky;
+  z-index:200;
+  top:0;
+  height:60px;
+  border-bottom:1px solid var(--line);
+  background:rgba(4,4,5,.76);
+  backdrop-filter:blur(24px) saturate(155%);
+}
+
+.nav::after{
+  position:absolute;
+  right:0;
+  bottom:-1px;
+  left:0;
+  height:1px;
+  background:linear-gradient(
+    90deg,
+    transparent 8%,
+    rgba(92,115,255,.24),
+    rgba(222,82,193,.18),
+    rgba(62,201,224,.18),
+    transparent 92%
+  );
+  content:"";
+}
+
+.nav-inner{
+  display:flex;
+  height:100%;
+  align-items:center;
+  gap:34px;
+}
+
+.brand{
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:10px;
+  font-family:"Manrope",sans-serif;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:-.035em;
+}
+
+.brand-mark{
+  position:relative;
+  width:35px;
+  height:15px;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.11),
+    0 0 9px rgba(104,119,255,.35),
+    0 0 17px rgba(213,83,193,.15);
+}
+
+.brand-mark::after{
+  position:absolute;
+  top:4px;
+  right:5px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 7px rgba(48,209,88,.65);
+  content:"";
+}
+
+.nav-links{
+  display:flex;
+  align-items:center;
+  gap:27px;
+  margin-left:auto;
+}
+
+.nav-links a{
+  position:relative;
+  padding:20px 0;
+  color:#b1b1b8;
+  font-size:13px;
+  font-weight:500;
+  transition:color .2s;
+}
+
+.nav-links a:hover,
+.nav-links a.active{
+  color:#fff;
+}
+
+.nav-links a.active::after{
+  position:absolute;
+  right:0;
+  bottom:10px;
+  left:0;
+  height:1.5px;
+  border-radius:5px;
+  background:#fff;
+  box-shadow:0 0 8px rgba(123,130,255,.7);
+  content:"";
+}
+
+.nav-download{
+  min-height:34px;
+  padding:0 16px;
+  font-size:13px;
+}
+
+.menu-button{
+  display:none;
+  width:40px;
+  height:40px;
+  margin-left:auto;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+}
+
+/* Hero */
+
+.hero{
+  min-height:calc(100vh - 60px);
+  padding:0;
+  overflow:hidden;
+  border-top:0;
+}
+
+.hero::before{
+  top:-460px;
+  left:42%;
+  width:1100px;
+  height:900px;
+  transform:translateX(-50%);
+  background:
+    radial-gradient(circle,rgba(93,103,255,.26),rgba(93,103,255,.075) 42%,transparent 69%);
+  filter:blur(14px);
+  opacity:1;
+}
+
+.hero::after{
+  position:absolute;
+  z-index:-1;
+  top:8%;
+  right:-170px;
+  width:580px;
+  height:580px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle,rgba(223,75,191,.12),rgba(60,204,231,.045) 42%,transparent 69%);
+  filter:blur(35px);
+  pointer-events:none;
+  content:"";
+}
+
+.hero-grid{
+  display:grid;
+  min-height:calc(100vh - 60px);
+  grid-template-columns:.88fr 1.12fr;
+  align-items:center;
+  gap:46px;
+  padding:48px 0 42px;
+}
+
+.hero-copy{
+  position:relative;
+  z-index:2;
+}
+
+.hero-copy .lead{
+  max-width:590px;
+  margin-top:22px;
+  font-size:18px;
+  line-height:1.66;
+}
+
+.hero-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:29px;
+}
+
+.hero-facts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 20px;
+  margin-top:23px;
+  color:#777780;
+  font-size:12.5px;
+}
+
+.hero-facts span{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.hero-facts span::before{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 7px rgba(48,209,88,.55);
+  content:"";
+}
+
+/* PC demonstration */
+
+.pc-demo{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:720px;
+  justify-self:end;
+}
+
+.pc-demo::before{
+  position:absolute;
+  z-index:-1;
+  top:-12%;
+  right:-8%;
+  bottom:2%;
+  left:7%;
+  border-radius:42%;
+  background:
+    conic-gradient(
+      from 30deg,
+      rgba(91,117,255,.17),
+      rgba(218,77,197,.12),
+      rgba(65,202,224,.11),
+      rgba(91,117,255,.17)
+    );
+  filter:blur(55px);
+  animation:demo-aura 14s linear infinite;
+  content:"";
+}
+
+@keyframes demo-aura{
+  to{filter:blur(55px) hue-rotate(360deg)}
+}
+
+.monitor{
+  position:relative;
+  padding:8px;
+  overflow:visible;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:20px;
+  background:linear-gradient(145deg,#29292e,#0a0a0c 47%,#29292e);
+  box-shadow:
+    0 45px 110px rgba(0,0,0,.68),
+    0 0 0 1px #000,
+    0 0 50px rgba(108,91,255,.13),
+    0 0 90px rgba(222,85,193,.055);
+}
+
+.screen{
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:16/10;
+  border-radius:13px;
+  background:#101116;
+}
+
+.wallpaper{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 24% 28%,rgba(72,108,255,.46),transparent 30%),
+    radial-gradient(circle at 77% 36%,rgba(184,74,226,.32),transparent 29%),
+    radial-gradient(circle at 60% 82%,rgba(42,190,212,.12),transparent 28%),
+    linear-gradient(145deg,#06101e,#0d0d18 44%,#170e1d);
+}
+
+.wallpaper::before{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(125deg,transparent 0 42%,rgba(255,255,255,.047) 42.2% 42.5%,transparent 42.8%),
+    linear-gradient(55deg,transparent 0 66%,rgba(255,255,255,.037) 66.2% 66.5%,transparent 66.8%);
+  content:"";
+}
+
+.desktop-icons{
+  position:absolute;
+  top:24px;
+  left:18px;
+  display:grid;
+  gap:17px;
+}
+
+.desktop-icon{
+  display:grid;
+  width:42px;
+  justify-items:center;
+  gap:4px;
+  color:rgba(255,255,255,.7);
+  font-size:7px;
+}
+
+.desktop-icon i{
+  width:22px;
+  height:22px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:5px;
+  background:rgba(255,255,255,.12);
+}
+
+.cursor{
+  position:absolute;
+  z-index:12;
+  top:69%;
+  left:73%;
+  width:18px;
+  height:23px;
+  filter:drop-shadow(0 2px 3px #000);
+  pointer-events:none;
+  transition:left 1.05s var(--spring),top 1.05s var(--spring);
+}
+
+.cursor svg{
+  width:100%;
+  height:100%;
+}
+
+.taskbar{
+  position:absolute;
+  z-index:4;
+  right:0;
+  bottom:0;
+  left:0;
+  display:flex;
+  height:35px;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  border-top:1px solid rgba(255,255,255,.055);
+  background:rgba(12,13,18,.75);
+  backdrop-filter:blur(15px);
+}
+
+.taskbar-app{
+  display:grid;
+  width:22px;
+  height:22px;
+  place-items:center;
+  border-radius:6px;
+}
+
+.taskbar-app svg{
+  width:16px;
+  height:16px;
+}
+
+.monitor-neck{
+  width:25%;
+  height:43px;
+  margin:-1px auto 0;
+  background:linear-gradient(90deg,#111114,#48484c 50%,#111114);
+  clip-path:polygon(32% 0,68% 0,75% 80%,100% 100%,0 100%,25% 80%);
+}
+
+.monitor-base{
+  width:43%;
+  height:7px;
+  margin:auto;
+  border-radius:8px 8px 2px 2px;
+  background:linear-gradient(90deg,#111114,#55555a,#111114);
+}
+
+.demo-caption{
+  min-height:23px;
+  margin-top:19px;
+  color:#85858e;
+  font-size:13px;
+  text-align:center;
+  transition:opacity .2s;
+}
+
+.demo-caption strong{
+  color:#e9e9ec;
+  font-weight:600;
+}
+
+/* Dynamic Island */
+
+.island-shell{
+  position:absolute;
+  z-index:10;
+  top:11px;
+  left:50%;
+  width:max-content;
+  transform:translateX(-50%);
+}
+
+.edge-glow{
+  position:absolute;
+  inset:-6px;
+  border-radius:38px;
+  background:
+    conic-gradient(
+      from 30deg,
+      #526fff,
+      #9d6cff,
+      #ed61ca,
+      #ff718c,
+      #48d7e8,
+      #526fff
+    );
+  filter:blur(7px) saturate(1.4);
+  opacity:.55;
+  animation:rgb-shift 10s linear infinite;
+  pointer-events:none;
+  transition:opacity .3s;
+}
+
+.edge-glow::after{
+  position:absolute;
+  inset:-5px;
+  border-radius:inherit;
+  background:inherit;
+  filter:blur(14px);
+  opacity:.33;
+  content:"";
+}
+
+@keyframes rgb-shift{
+  to{filter:blur(7px) saturate(1.4) hue-rotate(360deg)}
+}
+
+.island{
+  position:relative;
+  z-index:2;
+  width:154px;
+  height:32px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.075),
+    0 10px 35px rgba(0,0,0,.72);
+  cursor:pointer;
+  isolation:isolate;
+  transition:
+    width .42s var(--spring),
+    height .42s var(--spring),
+    border-radius .42s var(--spring),
+    opacity .25s,
+    transform .25s;
+}
+
+.island::before{
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:#000;
+  content:"";
+}
+
+.island[data-state="music"]{
+  width:310px;
+  height:44px;
+}
+
+.island[data-state="expanded"]{
+  width:380px;
+  height:318px;
+  border-radius:29px;
+}
+
+.island-content{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .16s;
+}
+
+.island[data-state="compact"] .compact-content,
+.island[data-state="music"] .music-content,
+.island[data-state="expanded"] .expanded-content{
+  opacity:1;
+  pointer-events:auto;
+  transition-delay:.11s;
+}
+
+.compact-content{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:0 13px;
+  color:#d7d7da;
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+
+.battery-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 8px rgba(48,209,88,.7);
+}
+
+.compact-divider{
+  width:1px;
+  height:10px;
+  background:rgba(255,255,255,.15);
+}
+
+.external-hide{
+  position:absolute;
+  z-index:8;
+  top:50%;
+  left:calc(100% + 8px);
+  display:grid;
+  width:30px;
+  height:30px;
+  transform:translateY(-50%);
+  place-items:center;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:50%;
+  background:#09090b;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.08),
+    0 7px 21px rgba(0,0,0,.52);
+  color:#92929a;
+  transition:
+    color .2s,
+    background .2s,
+    border-color .2s,
+    transform .25s var(--spring),
+    opacity .2s;
+}
+
+.external-hide:hover{
+  transform:translateY(-50%) scale(1.07);
+  border-color:rgba(255,255,255,.24);
+  background:#131317;
+  color:#fff;
+}
+
+.external-hide:active{
+  transform:translateY(-50%) scale(.93);
+}
+
+.external-hide svg{
+  width:14px;
+  height:14px;
+  fill:currentColor;
+}
+
+.island-shell[data-hidden="true"] .island,
+.island-shell[data-hidden="true"] .edge-glow{
+  opacity:0;
+  transform:scale(.82);
+  pointer-events:none;
+}
+
+.island-shell[data-hidden="true"] .external-hide{
+  left:50%;
+  color:#fff;
+  transform:translate(-50%,-50%);
+}
+
+.island-shell[data-hidden="true"] .external-hide:hover{
+  transform:translate(-50%,-50%) scale(1.07);
+}
+
+.music-content{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 12px 0 7px;
+}
+
+.album-art{
+  display:grid;
+  flex:none;
+  width:31px;
+  height:31px;
+  place-items:center;
+  border-radius:9px;
+  background:
+    radial-gradient(circle at 28% 22%,rgba(255,255,255,.3),transparent 27%),
+    linear-gradient(145deg,#6f69ff,#db568c 62%,#f08c5d);
+  box-shadow:0 5px 17px rgba(119,85,255,.18);
+}
+
+.album-art svg{
+  width:15px;
+  height:15px;
+  fill:#fff;
+}
+
+.track{
+  flex:1;
+  min-width:0;
+}
+
+.track strong{
+  display:block;
+  overflow:hidden;
+  color:#f3f3f5;
+  font-size:11px;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.track span{
+  display:block;
+  overflow:hidden;
+  color:#7e7e87;
+  font-size:9.5px;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.wave{
+  display:flex;
+  height:16px;
+  align-items:center;
+  gap:2px;
+}
+
+.wave i{
+  width:2px;
+  height:4px;
+  border-radius:3px;
+  background:var(--green);
+  animation:wave .65s ease-in-out infinite alternate;
+}
+
+.wave i:nth-child(2){animation-delay:.1s}
+.wave i:nth-child(3){animation-delay:.2s}
+.wave i:nth-child(4){animation-delay:.3s}
+.wave i:nth-child(5){animation-delay:.4s}
+
+@keyframes wave{
+  to{height:15px}
+}
+
+.expanded-content{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:15px 16px;
+  font-size:11px;
+}
+
+.island-topline{
+  display:flex;
+  align-items:center;
+}
+
+.back-button{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:#8b8b94;
+  font-size:10px;
+}
+
+.back-button svg{
+  width:10px;
+  height:10px;
+  fill:currentColor;
+}
+
+.now-playing-label{
+  margin-left:auto;
+  color:#66666e;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+
+.track-large{
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+
+.track-large .album-art{
+  width:51px;
+  height:51px;
+  border-radius:14px;
+}
+
+.track-large .track strong{
+  font-size:13px;
+}
+
+.track-large .track span{
+  margin-top:2px;
+  font-size:10.5px;
+}
+
+.player-controls{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:28px;
+}
+
+.player-controls button{
+  display:grid;
+  width:18px;
+  height:18px;
+  place-items:center;
+  color:#b7b7bd;
+}
+
+.player-controls button svg{
+  width:14px;
+  height:14px;
+  fill:currentColor;
+}
+
+.player-controls .play{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:#fff;
+  color:#000;
+}
+
+.player-controls .play svg{
+  width:17px;
+  height:17px;
+}
+
+.island-card{
+  border:1px solid rgba(255,255,255,.065);
+  border-radius:14px;
+  background:#121216;
+  padding:10px 12px;
+}
+
+.slider-row{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#74747d;
+  font-size:9.5px;
+}
+
+.slider-row + .slider-row{
+  margin-top:9px;
+}
+
+.slider-row svg{
+  width:13px;
+  height:13px;
+  fill:currentColor;
+}
+
+.slider-track{
+  flex:1;
+  height:5px;
+  overflow:hidden;
+  border-radius:5px;
+  background:rgba(255,255,255,.12);
+}
+
+.slider-fill{
+  display:block;
+  width:64%;
+  height:100%;
+  border-radius:5px;
+  background:#f5f5f7;
+}
+
+.light-segments{
+  display:flex;
+  gap:3px;
+  padding:3px;
+  border-radius:8px;
+  background:#09090b;
+}
+
+.light-segments span{
+  flex:1;
+  padding:4px 2px;
+  border-radius:6px;
+  color:#676770;
+  font-size:9px;
+  text-align:center;
+}
+
+.light-segments .selected{
+  background:linear-gradient(120deg,rgba(93,108,255,.4),rgba(221,85,193,.31));
+  color:#fff;
+}
+
+/* App dock */
+
+.quick-dock{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.app-logo{
+  position:relative;
+  display:grid;
+  width:32px;
+  height:32px;
+  flex:none;
+  place-items:center;
+  overflow:visible;
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:9px;
+  background:#1a1a1f;
+  transition:transform .22s var(--spring),border-color .2s,filter .2s;
+}
+
+.app-logo:hover{
+  z-index:2;
+  transform:translateY(-3px) scale(1.05);
+  border-color:rgba(255,255,255,.24);
+  filter:brightness(1.08);
+}
+
+.app-logo svg{
+  width:22px;
+  height:22px;
+}
+
+.app-logo::after{
+  position:absolute;
+  bottom:calc(100% + 7px);
+  left:50%;
+  padding:4px 7px;
+  transform:translateX(-50%) translateY(4px);
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#1a1a1f;
+  color:#fff;
+  content:attr(data-label);
+  font-size:8px;
+  opacity:0;
+  pointer-events:none;
+  white-space:nowrap;
+  transition:opacity .2s,transform .2s;
+}
+
+.app-logo:hover::after{
+  transform:translateX(-50%);
+  opacity:1;
+}
+
+.logo-vscode{background:#071b2b}
+.logo-youtube{background:#260708}
+.logo-spotify{background:#071b0f}
+.logo-edge{background:#061b21}
+
+.add-app{
+  overflow:hidden;
+  color:#8b8b94;
+  font-size:18px;
+}
+
+/* Information strip */
+
+.trust-strip{
+  position:relative;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  background:rgba(8,8,10,.86);
+  backdrop-filter:blur(20px);
+}
+
+.trust-strip::before{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(82,103,255,.025),
+      rgba(221,84,193,.025),
+      rgba(59,205,224,.02),
+      transparent
+    );
+  content:"";
+}
+
+.trust-grid{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+}
+
+.trust-item{
+  padding:22px 25px;
+  text-align:center;
+}
+
+.trust-item + .trust-item{
+  border-left:1px solid var(--line);
+}
+
+.trust-item strong{
+  display:block;
+  color:#e8e8eb;
+  font-family:"Manrope",sans-serif;
+  font-size:15px;
+  letter-spacing:-.025em;
+}
+
+.trust-item span{
+  display:block;
+  margin-top:3px;
+  color:#6f6f78;
+  font-size:11.5px;
+}
+
+/* Feature cards */
+
+.feature-grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:16px;
+}
+
+.feature-card{
+  position:relative;
+  min-height:320px;
+  grid-column:span 4;
+  overflow:hidden;
+  padding:28px;
+  border:1px solid var(--line);
+  border-radius:25px;
+  background:
+    radial-gradient(circle at 88% 0,rgba(255,255,255,.045),transparent 38%),
+    linear-gradient(155deg,rgba(17,17,21,.97),rgba(9,9,11,.97));
+  box-shadow:0 25px 60px rgba(0,0,0,.17);
+  transition:
+    transform .38s var(--spring),
+    border-color .25s,
+    box-shadow .3s;
+}
+
+.feature-card::before{
+  position:absolute;
+  top:-130px;
+  right:-130px;
+  width:250px;
+  height:250px;
+  border-radius:50%;
+  background:rgba(108,94,255,.07);
+  filter:blur(40px);
+  content:"";
+}
+
+.feature-card:nth-child(2)::before{
+  background:rgba(45,193,226,.065);
+}
+
+.feature-card:nth-child(3)::before{
+  background:rgba(221,78,191,.07);
+}
+
+.feature-card:hover{
+  transform:translateY(-4px);
+  border-color:rgba(255,255,255,.15);
+  box-shadow:
+    0 30px 75px rgba(0,0,0,.3),
+    0 0 35px rgba(104,94,255,.045);
+}
+
+.feature-card.wide{
+  grid-column:span 6;
+}
+
+.feature-card h3{
+  position:relative;
+  margin-bottom:9px;
+}
+
+.feature-card > p{
+  position:relative;
+  max-width:450px;
+  font-size:14.5px;
+  line-height:1.65;
+}
+
+.feature-icon{
+  position:relative;
+  display:grid;
+  width:42px;
+  height:42px;
+  margin-bottom:20px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:13px;
+  background:
+    linear-gradient(145deg,rgba(108,96,255,.12),rgba(219,85,192,.06));
+  color:#c1bbff;
+  box-shadow:0 0 24px rgba(104,96,255,.07);
+}
+
+.feature-icon svg{
+  width:19px;
+  height:19px;
+  fill:currentColor;
+}
+
+.feature-visual{
+  position:absolute;
+  right:28px;
+  bottom:25px;
+  left:28px;
+}
+
+.static-music{
+  display:flex;
+  height:46px;
+  align-items:center;
+  gap:10px;
+  padding:0 12px 0 7px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    0 13px 34px rgba(0,0,0,.5),
+    0 0 9px rgba(91,111,255,.16),
+    0 0 25px rgba(222,80,190,.08);
+}
+
+.static-sliders{
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:#121216;
+}
+
+.static-dock{
+  display:flex;
+  gap:10px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:#111115;
+}
+
+.ring-demo{
+  position:relative;
+  height:80px;
+  display:grid;
+  place-items:center;
+}
+
+.ring-demo::before{
+  position:absolute;
+  width:188px;
+  height:42px;
+  border-radius:999px;
+  background:
+    conic-gradient(
+      from 30deg,
+      #526fff,
+      #a366ff,
+      #ef64c9,
+      #ff728b,
+      #4bd7e5,
+      #526fff
+    );
+  filter:blur(8px) saturate(1.35);
+  opacity:.58;
+  animation:card-rgb 10s linear infinite;
+  content:"";
+}
+
+.ring-demo::after{
+  position:absolute;
+  width:188px;
+  height:42px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.07),
+    0 10px 30px rgba(0,0,0,.52);
+  color:#aaaab1;
+  content:"RGB edge light";
+  font-size:10px;
+  font-weight:700;
+  line-height:42px;
+  text-align:center;
+}
+
+@keyframes card-rgb{
+  to{filter:blur(8px) saturate(1.35) hue-rotate(360deg)}
+}
+
+/* State cards */
+
+.state-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+
+.state-card{
+  position:relative;
+  display:flex;
+  min-height:415px;
+  flex-direction:column;
+  overflow:hidden;
+  padding:27px;
+  border:1px solid var(--line);
+  border-radius:25px;
+  background:
+    radial-gradient(circle at 50% 38%,rgba(94,104,255,.055),transparent 36%),
+    rgba(11,11,14,.95);
+}
+
+.state-card:nth-child(2){
+  background:
+    radial-gradient(circle at 50% 38%,rgba(220,83,194,.05),transparent 36%),
+    rgba(11,11,14,.95);
+}
+
+.state-card:nth-child(3){
+  background:
+    radial-gradient(circle at 50% 38%,rgba(60,202,225,.05),transparent 36%),
+    rgba(11,11,14,.95);
+}
+
+.state-number{
+  color:#64646d;
+  font-family:"Manrope",sans-serif;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.14em;
+}
+
+.state-demo{
+  display:grid;
+  min-height:225px;
+  flex:1;
+  place-items:center;
+}
+
+.state-card h3{
+  margin-bottom:8px;
+}
+
+.state-card > p{
+  font-size:14px;
+  line-height:1.65;
+}
+
+.compact-with-hide{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.compact-static{
+  display:flex;
+  width:162px;
+  height:34px;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.075),
+    0 0 8px rgba(91,110,255,.15),
+    0 0 19px rgba(223,79,194,.07);
+  color:#d7d7db;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+
+.hide-static{
+  display:grid;
+  width:31px;
+  height:31px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:50%;
+  background:#0c0c0f;
+  color:#8f8f98;
+}
+
+.hide-static svg{
+  width:14px;
+  height:14px;
+  fill:currentColor;
+}
+
+.music-static{
+  display:flex;
+  width:min(100%,320px);
+  height:45px;
+  align-items:center;
+  gap:10px;
+  padding:0 12px 0 7px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    0 0 10px rgba(91,111,255,.14),
+    0 0 25px rgba(222,81,192,.07);
+}
+
+.expanded-static{
+  width:min(100%,285px);
+  padding:13px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:25px;
+  background:#000;
+  box-shadow:
+    0 20px 50px rgba(0,0,0,.5),
+    0 0 18px rgba(92,106,255,.08);
+}
+
+.expanded-static .island-card{
+  margin-top:10px;
+}
+
+/* Controls */
+
+.control-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  gap:80px;
+  padding:72px 0;
+}
+
+.control-row + .control-row{
+  border-top:1px solid var(--line);
+}
+
+.control-row.reverse .control-copy{
+  order:2;
+}
+
+.control-copy h2{
+  max-width:560px;
+  margin-bottom:17px;
+  font-size:clamp(33px,3.7vw,50px);
+}
+
+.control-copy > p{
+  max-width:590px;
+  font-size:16px;
+  line-height:1.68;
+}
+
+.check-list{
+  display:grid;
+  gap:11px;
+  margin-top:23px;
+}
+
+.check-list li{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  color:#d0d0d5;
+  font-size:14px;
+  line-height:1.5;
+  list-style:none;
+}
+
+.check-list svg{
+  width:17px;
+  height:17px;
+  flex:none;
+  margin-top:2px;
+  fill:var(--green);
+}
+
+.control-visual{
+  position:relative;
+  display:grid;
+  min-height:410px;
+  place-items:center;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:29px;
+  background:
+    radial-gradient(circle at 50% 10%,rgba(92,93,180,.13),transparent 44%),
+    #09090b;
+  box-shadow:0 30px 80px rgba(0,0,0,.22);
+}
+
+.control-visual::after{
+  position:absolute;
+  right:12%;
+  bottom:-110px;
+  left:12%;
+  height:150px;
+  border-radius:50%;
+  background:rgba(89,76,180,.14);
+  filter:blur(40px);
+  content:"";
+}
+
+/* Brighter RGB edge demonstration */
+
+.edge-demo-shell{
+  position:relative;
+  z-index:2;
+}
+
+.edge-demo-shell::before{
+  position:absolute;
+  inset:-24px;
+  border-radius:999px;
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(95,109,255,.19),
+      rgba(222,82,193,.11) 42%,
+      transparent 70%
+    );
+  filter:blur(17px);
+  opacity:.82;
+  content:"";
+}
+
+.edge-demo-glow{
+  position:absolute;
+  inset:-7px;
+  border-radius:999px;
+  background:
+    conic-gradient(
+      from 0deg,
+      #4f6dff,
+      #9a67ff,
+      #ef5ec7,
+      #ff728b,
+      #4ad7e7,
+      #4f6dff
+    );
+  filter:blur(8px) saturate(1.5);
+  opacity:.67;
+  animation:edge-rgb 9s linear infinite;
+  transition:opacity .25s,background .25s,filter .25s;
+}
+
+.edge-demo-glow::after{
+  position:absolute;
+  inset:-7px;
+  border-radius:inherit;
+  background:inherit;
+  filter:blur(15px);
+  opacity:.36;
+  content:"";
+}
+
+@keyframes edge-rgb{
+  to{filter:blur(8px) saturate(1.5) hue-rotate(360deg)}
+}
+
+.edge-demo-island{
+  position:relative;
+  z-index:2;
+  display:flex;
+  width:310px;
+  height:45px;
+  align-items:center;
+  gap:10px;
+  padding:0 12px 0 7px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:999px;
+  background:#000;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.09),
+    0 14px 38px rgba(0,0,0,.75);
+}
+
+.edge-demo-shell[data-mode="off"]::before,
+.edge-demo-shell[data-mode="off"] .edge-demo-glow{
+  opacity:0;
+}
+
+.edge-demo-shell[data-mode="solid"] .edge-demo-glow{
+  background:#6877ff;
+  filter:blur(8px) saturate(1.25);
+  animation:none;
+  opacity:.58;
+}
+
+.edge-demo-shell[data-mode="dual"] .edge-demo-glow{
+  background:linear-gradient(90deg,#5d76ff,#e365c5);
+  filter:blur(8px) saturate(1.35);
+  animation:none;
+  opacity:.62;
+}
+
+.mode-picker{
+  display:inline-flex;
+  gap:4px;
+  margin-top:25px;
+  padding:4px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#111115;
+}
+
+.mode-picker button{
+  padding:8px 17px;
+  border-radius:8px;
+  color:#82828b;
+  font-size:12.5px;
+  transition:background .2s,color .2s,box-shadow .2s;
+}
+
+.mode-picker button.selected{
+  background:
+    linear-gradient(120deg,rgba(90,108,255,.44),rgba(222,84,193,.31));
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.11),
+    0 0 14px rgba(108,96,255,.12);
+  color:#fff;
+}
+
+/* Local privacy image */
+
+.privacy-visual{
+  position:relative;
+  display:block;
+  min-height:430px;
+  padding:0;
+  isolation:isolate;
+}
+
+.privacy-image{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:saturate(.78) contrast(1.08) brightness(.63);
+}
+
+.privacy-visual::before{
+  position:absolute;
+  z-index:1;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(5,5,7,.12),rgba(5,5,7,.73)),
+    radial-gradient(circle at 79% 20%,rgba(91,112,255,.28),transparent 35%),
+    radial-gradient(circle at 14% 83%,rgba(223,79,194,.17),transparent 35%);
+  content:"";
+}
+
+.privacy-visual::after{
+  position:absolute;
+  z-index:2;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.045),
+    inset 0 -90px 110px rgba(0,0,0,.38);
+  content:"";
+}
+
+.privacy-message{
+  position:absolute;
+  z-index:3;
+  right:25px;
+  bottom:25px;
+  left:25px;
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:17px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:18px;
+  background:rgba(10,10,13,.73);
+  box-shadow:
+    0 18px 45px rgba(0,0,0,.38),
+    0 0 30px rgba(96,108,255,.07);
+  backdrop-filter:blur(20px) saturate(135%);
+}
+
+.privacy-shield{
+  position:relative;
+  display:grid;
+  width:52px;
+  height:52px;
+  flex:none;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:15px;
+  background:
+    linear-gradient(145deg,rgba(99,113,255,.27),rgba(216,80,190,.14));
+  color:#d5d1ff;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.13),
+    0 0 22px rgba(93,109,255,.16);
+}
+
+.privacy-shield::before{
+  position:absolute;
+  inset:-6px;
+  z-index:-1;
+  border-radius:19px;
+  background:
+    linear-gradient(135deg,rgba(91,111,255,.3),rgba(222,81,192,.18));
+  filter:blur(10px);
+  opacity:.6;
+  content:"";
+}
+
+.privacy-shield svg{
+  width:25px;
+  height:25px;
+  fill:currentColor;
+}
+
+.privacy-message h3{
+  margin-bottom:4px;
+  font-size:16px;
+}
+
+.privacy-message p{
+  font-size:12.5px;
+  line-height:1.5;
+}
+
+/* Download */
+
+.download-grid{
+  display:grid;
+  grid-template-columns:1.07fr .93fr;
+  gap:16px;
+}
+
+.download-card{
+  position:relative;
+  display:flex;
+  min-height:450px;
+  flex-direction:column;
+  overflow:hidden;
+  padding:40px;
+  border:1px solid var(--line);
+  border-radius:29px;
+  background:
+    radial-gradient(circle at 92% 4%,rgba(41,151,255,.2),transparent 38%),
+    radial-gradient(circle at 8% 90%,rgba(224,77,192,.075),transparent 38%),
+    linear-gradient(150deg,#131318,#09090b);
+}
+
+.download-card::after{
+  position:absolute;
+  top:-80px;
+  right:-90px;
+  width:250px;
+  height:250px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:50%;
+  content:"";
+}
+
+.windows-icon{
+  display:grid;
+  width:76px;
+  height:76px;
+  margin-bottom:auto;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:22px;
+  background:
+    linear-gradient(145deg,rgba(86,116,255,.13),rgba(64,203,224,.055));
+  box-shadow:0 0 38px rgba(71,133,255,.08);
+}
+
+.windows-icon svg{
+  width:35px;
+  height:35px;
+  fill:#fff;
+}
+
+.download-card h3{
+  margin-top:32px;
+  font-size:30px;
+}
+
+.download-card p{
+  margin-top:10px;
+  font-size:15px;
+}
+
+.download-meta{
+  margin-top:8px;
+  color:#6f6f77;
+  font-size:12.5px;
+}
+
+.download-card .btn{
+  align-self:flex-start;
+  margin-top:21px;
+}
+
+.install-steps{
+  display:grid;
+  gap:11px;
+}
+
+.install-step{
+  display:grid;
+  grid-template-columns:37px 1fr;
+  gap:15px;
+  padding:21px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:rgba(11,11,14,.94);
+}
+
+.install-step-number{
+  display:grid;
+  width:35px;
+  height:35px;
+  place-items:center;
+  border-radius:50%;
+  background:#f5f5f7;
+  color:#08080a;
+  font-size:13px;
+  font-weight:800;
+}
+
+.install-step h3{
+  margin-bottom:4px;
+  font-size:16px;
+}
+
+.install-step p{
+  font-size:13.5px;
+  line-height:1.55;
+}
+
+.warning{
+  display:flex;
+  gap:11px;
+  padding:15px 17px;
+  border:1px solid rgba(255,189,74,.18);
+  border-radius:14px;
+  background:rgba(255,189,74,.045);
+  color:#cbb998;
+  font-size:12.5px;
+  line-height:1.55;
+}
+
+.warning svg{
+  width:17px;
+  height:17px;
+  flex:none;
+  margin-top:1px;
+  fill:var(--amber);
+}
+
+/* Support */
+
+.support-grid{
+  display:grid;
+  grid-template-columns:.9fr 1.1fr;
+  gap:54px;
+  align-items:start;
+}
+
+.shortcut-list{
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:20px;
+}
+
+.shortcut{
+  display:flex;
+  min-height:62px;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:15px 20px;
+  background:rgba(11,11,14,.94);
+  color:#d1d1d5;
+  font-size:13.5px;
+}
+
+.shortcut + .shortcut{
+  border-top:1px solid var(--line);
+}
+
+.keys{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+
+kbd{
+  display:inline-flex;
+  min-height:25px;
+  align-items:center;
+  padding:0 8px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:6px;
+  background:#19191e;
+  box-shadow:inset 0 -2px rgba(0,0,0,.45);
+  color:#bebec5;
+  font-family:"DM Sans",sans-serif;
+  font-size:10px;
+}
+
+.faq details{
+  margin-bottom:9px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:rgba(11,11,14,.94);
+}
+
+.faq summary{
+  position:relative;
+  padding:19px 52px 19px 21px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:700;
+  list-style:none;
+}
+
+.faq summary::-webkit-details-marker{
+  display:none;
+}
+
+.faq summary::after{
+  position:absolute;
+  top:50%;
+  right:20px;
+  transform:translateY(-50%);
+  color:#777780;
+  content:"+";
+  font-size:22px;
+  font-weight:400;
+}
+
+.faq details[open] summary::after{
+  content:"−";
+}
+
+.faq p{
+  padding:0 21px 19px;
+  font-size:13.5px;
+  line-height:1.65;
+}
+
+/* Creator */
+
+.creator-grid{
+  display:grid;
+  grid-template-columns:.9fr 1.1fr;
+  align-items:center;
+  gap:75px;
+}
+
+.creator-copy p{
+  max-width:570px;
+  margin-top:18px;
+  font-size:17px;
+  line-height:1.7;
+}
+
+.creator-card{
+  position:relative;
+  display:flex;
+  min-height:390px;
+  flex-direction:column;
+  overflow:hidden;
+  padding:38px;
+  border:1px solid var(--line);
+  border-radius:29px;
+  background:
+    radial-gradient(circle at 82% 18%,rgba(117,91,224,.2),transparent 40%),
+    radial-gradient(circle at 11% 92%,rgba(219,78,191,.07),transparent 35%),
+    linear-gradient(150deg,#141419,#09090b);
+}
+
+.creator-initials{
+  display:grid;
+  width:68px;
+  height:68px;
+  margin-bottom:auto;
+  place-items:center;
+  border:1px solid var(--line-strong);
+  border-radius:21px;
+  background:rgba(255,255,255,.055);
+  font-family:"Manrope",sans-serif;
+  font-size:21px;
+  font-weight:800;
+}
+
+.creator-card blockquote{
+  position:relative;
+  z-index:2;
+  max-width:470px;
+  font-family:"Manrope",sans-serif;
+  font-size:clamp(22px,2.3vw,31px);
+  font-weight:700;
+  letter-spacing:-.035em;
+  line-height:1.25;
+}
+
+.creator-card cite{
+  margin-top:18px;
+  color:#898991;
+  font-size:13px;
+  font-style:normal;
+}
+
+.creator-ring{
+  position:absolute;
+  right:-130px;
+  bottom:-145px;
+  width:380px;
+  height:380px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:50%;
+}
+
+.creator-ring::before{
+  position:absolute;
+  inset:59px;
+  border:1px solid rgba(255,255,255,.055);
+  border-radius:50%;
+  content:"";
+}
+
+/* Footer */
+
+footer{
+  position:relative;
+  padding:55px 0 26px;
+  overflow:hidden;
+  border-top:1px solid var(--line);
+  background:#030304;
+}
+
+footer::before{
+  position:absolute;
+  top:-180px;
+  left:50%;
+  width:700px;
+  height:260px;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(78,107,255,.08),
+      rgba(218,79,193,.065),
+      rgba(56,196,220,.055)
+    );
+  filter:blur(75px);
+  content:"";
+}
+
+.footer-grid{
+  position:relative;
+  display:grid;
+  grid-template-columns:1.6fr repeat(3,1fr);
+  gap:40px;
+  padding-bottom:39px;
+}
+
+.footer-intro p{
+  max-width:330px;
+  margin-top:14px;
+  font-size:13px;
+  line-height:1.65;
+}
+
+.footer-column h4{
+  margin-bottom:13px;
+  color:#dbdbe0;
+  font-size:11px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+
+.footer-column a{
+  display:block;
+  padding:5px 0;
+  color:#85858d;
+  font-size:13px;
+  transition:color .2s;
+}
+
+.footer-column a:hover{
+  color:#fff;
+}
+
+.footer-bottom{
+  position:relative;
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  padding-top:21px;
+  border-top:1px solid var(--line);
+  color:#66666e;
+  font-size:11.5px;
+}
+
+/* Reveal animation */
+
+.reveal{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .75s var(--spring),transform .75s var(--spring);
+}
+
+.reveal.visible{
+  opacity:1;
+  transform:none;
+}
+
+/* Responsive */
+
+@media(max-width:1080px){
+  .hero-grid{
+    grid-template-columns:1fr;
+    padding:66px 0;
+  }
+
+  .hero-copy{
+    text-align:center;
+  }
+
+  .hero-copy h1,
+  .hero-copy .lead{
+    margin-inline:auto;
+  }
+
+  .hero-actions,
+  .hero-facts{
+    justify-content:center;
+  }
+
+  .pc-demo{
+    max-width:760px;
+    justify-self:center;
+  }
+
+  .feature-card,
+  .feature-card.wide{
+    grid-column:span 6;
+  }
+
+  .control-row{
+    gap:45px;
+  }
+}
+
+@media(max-width:900px){
+  .wrap{
+    width:min(100% - 38px,var(--max));
+  }
+
+  .nav-links{
+    position:fixed;
+    top:69px;
+    right:18px;
+    left:18px;
+    display:none;
+    overflow:hidden;
+    flex-direction:column;
+    align-items:stretch;
+    gap:0;
+    padding:7px;
+    border:1px solid var(--line-strong);
+    border-radius:18px;
+    background:rgba(12,12,15,.97);
+    box-shadow:0 24px 65px rgba(0,0,0,.6);
+    backdrop-filter:blur(20px);
+  }
+
+  .nav-links.open{
+    display:flex;
+  }
+
+  .nav-links a{
+    padding:13px 14px;
+    border-radius:10px;
+  }
+
+  .nav-links a:hover{
+    background:rgba(255,255,255,.055);
+  }
+
+  .nav-links a.active::after{
+    display:none;
+  }
+
+  .menu-button{
+    display:flex;
+  }
+
+  .nav-download{
+    display:none;
+  }
+
+  section{
+    padding:82px 0;
+  }
+
+  .trust-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .trust-item:nth-child(3){
+    border-top:1px solid var(--line);
+    border-left:0;
+  }
+
+  .trust-item:nth-child(4){
+    border-top:1px solid var(--line);
+  }
+
+  .state-grid{
+    grid-template-columns:1fr;
+  }
+
+  .state-card{
+    min-height:340px;
+  }
+
+  .control-row,
+  .control-row.reverse{
+    grid-template-columns:1fr;
+    gap:34px;
+    padding:55px 0;
+  }
+
+  .control-row.reverse .control-copy{
+    order:0;
+  }
+
+  .download-grid,
+  .support-grid,
+  .creator-grid{
+    grid-template-columns:1fr;
+    gap:34px;
+  }
+
+  .footer-grid{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+@media(max-width:650px){
+  .wrap{
+    width:calc(100% - 30px);
+  }
+
+  h1{
+    font-size:42px;
+  }
+
+  h2{
+    font-size:35px;
+  }
+
+  .hero-grid{
+    min-height:auto;
+    padding:46px 0 38px;
+  }
+
+  .hero-copy .lead{
+    font-size:16px;
+  }
+
+  .hero-actions{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  .hero-actions .btn{
+    width:100%;
+  }
+
+  .hero-facts{
+    gap:8px 14px;
+  }
+
+  .monitor{
+    margin-top:12px;
+    padding:5px;
+    border-radius:14px;
+  }
+
+  .screen{
+    border-radius:9px;
+  }
+
+  .monitor-neck{
+    height:27px;
+  }
+
+  .monitor-base{
+    height:5px;
+  }
+
+  .desktop-icons{
+    display:none;
+  }
+
+  .taskbar{
+    height:25px;
+  }
+
+  .taskbar-app{
+    width:16px;
+    height:16px;
+  }
+
+  .taskbar-app svg{
+    width:12px;
+    height:12px;
+  }
+
+  .island{
+    width:112px;
+    height:24px;
+  }
+
+  .island[data-state="music"]{
+    width:210px;
+    height:34px;
+  }
+
+  .island[data-state="expanded"]{
+    width:268px;
+    height:238px;
+    border-radius:23px;
+  }
+
+  .external-hide{
+    left:calc(100% + 5px);
+    width:24px;
+    height:24px;
+  }
+
+  .external-hide svg{
+    width:11px;
+    height:11px;
+  }
+
+  .compact-content{
+    font-size:8px;
+  }
+
+  .battery-dot{
+    width:5px;
+    height:5px;
+  }
+
+  .music-content{
+    gap:7px;
+    padding-left:5px;
+  }
+
+  .music-content .album-art{
+    width:25px;
+    height:25px;
+    border-radius:7px;
+  }
+
+  .music-content .track strong{
+    font-size:9px;
+  }
+
+  .music-content .track span{
+    font-size:8px;
+  }
+
+  .music-content .wave{
+    display:none;
+  }
+
+  .expanded-content{
+    gap:7px;
+    padding:10px 11px;
+  }
+
+  .track-large .album-art{
+    width:36px;
+    height:36px;
+    border-radius:10px;
+  }
+
+  .player-controls{
+    gap:21px;
+  }
+
+  .player-controls .play{
+    width:31px;
+    height:31px;
+  }
+
+  .island-card{
+    padding:7px 9px;
+  }
+
+  .quick-dock{
+    gap:6px;
+  }
+
+  .app-logo{
+    width:25px;
+    height:25px;
+    border-radius:7px;
+  }
+
+  .app-logo svg{
+    width:17px;
+    height:17px;
+  }
+
+  .trust-grid{
+    grid-template-columns:1fr;
+  }
+
+  .trust-item + .trust-item{
+    border-top:1px solid var(--line);
+    border-left:0;
+  }
+
+  .feature-grid{
+    grid-template-columns:1fr;
+  }
+
+  .feature-card,
+  .feature-card.wide{
+    min-height:300px;
+    grid-column:auto;
+  }
+
+  .control-visual{
+    min-height:330px;
+  }
+
+  .edge-demo-island{
+    width:240px;
+  }
+
+  .mode-picker{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+  }
+
+  .mode-picker button{
+    padding:8px 20px;
+  }
+
+  .privacy-visual{
+    min-height:370px;
+  }
+
+  .privacy-message{
+    right:15px;
+    bottom:15px;
+    left:15px;
+  }
+
+  .download-card{
+    min-height:410px;
+    padding:27px;
+  }
+
+  .download-card h3{
+    font-size:25px;
+  }
+
+  .shortcut{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .creator-card{
+    min-height:360px;
+    padding:28px;
+  }
+
+  .footer-grid{
+    grid-template-columns:1fr;
+  }
+
+  .footer-bottom{
+    flex-direction:column;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  html{
+    scroll-behavior:auto;
+  }
+
+  *,
+  *::before,
+  *::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="icon-download" viewBox="0 0 24 24">
+    <path d="M11 3h2v10.1l3.5-3.5 1.4 1.4-5.9 5.9L6.1 11l1.4-1.4 3.5 3.5V3zM4 19h16v2H4z"/>
+  </symbol>
+
+  <symbol id="icon-check" viewBox="0 0 24 24">
+    <path d="m9.2 16.2-4.4-4.4-1.4 1.4L9.2 19 21 7.2l-1.4-1.4z"/>
+  </symbol>
+
+  <symbol id="icon-music" viewBox="0 0 24 24">
+    <path d="M12 3v10.6A4 4 0 1 0 14 17V7l6-1V3l-8 2z"/>
+  </symbol>
+
+  <symbol id="icon-volume" viewBox="0 0 24 24">
+    <path d="M3 9v6h4l5 5V4L7 9H3zm12 3a4 4 0 0 0-2-3.5v7A4 4 0 0 0 15 12zm-2-8v2.1a6 6 0 0 1 0 11.8V20a8 8 0 0 0 0-16z"/>
+  </symbol>
+
+  <symbol id="icon-sun" viewBox="0 0 24 24">
+    <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1-6h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zm0-11.4 2.1-2.1 1.4 1.4-2.1 2.1zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1z"/>
+  </symbol>
+
+  <symbol id="icon-apps" viewBox="0 0 24 24">
+    <path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>
+  </symbol>
+
+  <symbol id="icon-light" viewBox="0 0 24 24">
+    <path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2zm-3 18h6v2H9z"/>
+  </symbol>
+
+  <symbol id="icon-power" viewBox="0 0 24 24">
+    <path d="M11 2h2v10h-2zm5.7 3.3-1.4 1.4A7 7 0 1 1 8.7 6.7L7.3 5.3a9 9 0 1 0 9.4 0z"/>
+  </symbol>
+
+  <symbol id="icon-windows" viewBox="0 0 24 24">
+    <path d="M3 4.8 10.6 3v8.2H3zm8.6-2L21 1v10.2h-9.4zM3 12.2h7.6V21L3 19.3zm8.6 0H21V23l-9.4-1.8z"/>
+  </symbol>
+
+  <symbol id="icon-eye-off" viewBox="0 0 24 24">
+    <path d="m3.3 2 18.7 18.7-1.3 1.3-3.2-3.2A11.9 11.9 0 0 1 12 20C6.5 20 2 16.5.5 13a17 17 0 0 1 4.1-4.8L2 3.3 3.3 2zm3 7.9A13.4 13.4 0 0 0 2.9 13c1.7 2.7 5.2 5 9.1 5 1.4 0 2.8-.3 4-.8l-2-2A4 4 0 0 1 8.8 10l-2.5-2.5v2.4zm6-3.9c5.3.1 9.6 3.5 11.2 7a16 16 0 0 1-3.1 3.9L19 15.5A13.1 13.1 0 0 0 21.1 13c-1.7-2.7-5.2-5-9.1-5h-.8L9.4 6.2c.9-.2 1.9-.2 2.9-.2zM12 9a4 4 0 0 1 4 4v.3L11.7 9H12z"/>
+  </symbol>
+
+  <symbol id="icon-eye" viewBox="0 0 24 24">
+    <path d="M12 5C6.5 5 2 8.5.5 12 2 15.5 6.5 19 12 19s10-3.5 11.5-7C22 8.5 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/>
+  </symbol>
+
+  <symbol id="icon-chevron" viewBox="0 0 24 24">
+    <path d="M15 4 7 12l8 8 1.4-1.4L9.8 12l6.6-6.6z"/>
+  </symbol>
+
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <path d="M8 5v14l11-7z"/>
+  </symbol>
+
+  <symbol id="icon-next" viewBox="0 0 24 24">
+    <path d="m6 5 10 7L6 19zm11 0h2v14h-2z"/>
+  </symbol>
+
+  <symbol id="icon-prev" viewBox="0 0 24 24">
+    <path d="M18 5 8 12l10 7zM5 5h2v14H5z"/>
+  </symbol>
+
+  <symbol id="icon-info" viewBox="0 0 24 24">
+    <path d="M11 10h2v8h-2zm0-4h2v2h-2zm1-4a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/>
+  </symbol>
+
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/>
+  </symbol>
+
+  <symbol id="logo-youtube" viewBox="0 0 24 24">
+    <path fill="#ff0033" d="M23.2 6.2a3 3 0 0 0-2.1-2.1C19.2 3.6 12 3.6 12 3.6s-7.2 0-9.1.5A3 3 0 0 0 .8 6.2 31 31 0 0 0 .3 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-5.8 31 31 0 0 0-.5-5.8z"/>
+    <path fill="#fff" d="m9.6 15.7 6.2-3.7-6.2-3.7z"/>
+  </symbol>
+
+  <symbol id="logo-spotify" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11" fill="#1ed760"/>
+    <path d="M6.8 9.2c3.8-1.1 8.3-.8 11.5.9" fill="none" stroke="#08120b" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M7.3 12.4c3.3-.9 7.3-.6 10.1.8" fill="none" stroke="#08120b" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M7.8 15.3c2.7-.7 6-.5 8.5.7" fill="none" stroke="#08120b" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="logo-vscode" viewBox="0 0 24 24">
+    <path fill="#23a8f2" d="m17.2 2.6-8.4 7.8-4-3-2.2 1.4 4.1 3.2-4.1 3.2 2.2 1.4 4-3 8.4 7.8 4.2-1.7V4.3z"/>
+    <path fill="#fff" opacity=".85" d="m17.1 7.3-5 4.7 5 4.7z"/>
+  </symbol>
+
+  <symbol id="logo-edge" viewBox="0 0 24 24">
+    <path fill="#0aa7e8" d="M21.7 14.1A9.8 9.8 0 0 0 4.1 6.3c2.6-2.1 7-2.5 9.8-.4-5.7-.4-9.8 3.2-9.8 7.4 0 4.6 4 8.2 9 8.2 4.2 0 7.3-2.2 8.6-5.2-2.2 1.6-5 2.1-7.4 1.2 4.3-.2 7.4-1.2 7.4-3.4z"/>
+    <path fill="#16d4a0" d="M3.1 14.6C3 9.9 6.9 6.4 12.3 6.4c4.7 0 8.4 2.8 9.4 6.7-1.6-2.4-4.4-3.5-7.2-3-2.9.5-4.6 2.6-4 4.6.7 2.3 4 3.5 7.5 2.2-1.6 2.8-4.8 4.6-8.3 4.2-3.8-.5-6.5-3.1-6.6-6.5z"/>
+  </symbol>
+</svg>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#home" aria-label="GlassIsland home">
+      <span class="brand-mark"></span>
+      GlassIsland
+    </a>
+
+    <button class="menu-button" id="menuButton" aria-label="Open navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/>
+      </svg>
+    </button>
+
+    <div class="nav-links" id="navLinks">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#controls">Controls</a>
+      <a href="#download">Download</a>
+      <a href="#support">Support</a>
+    </div>
+
+    <a class="btn btn-primary nav-download" href="#download">Download</a>
+  </div>
+</nav>
+
+<main>
+
+<section class="hero" id="home">
+  <div class="wrap hero-grid">
+
+    <div class="hero-copy">
+      <div class="eyebrow">Made for Windows 10 and 11</div>
+      <h1>A smarter top bar for <span class="gradient-text">your Windows PC.</span></h1>
+
+      <p class="lead">
+        GlassIsland puts media controls, volume, brightness and your favourite apps into one compact surface that appears when you need it and closes when you leave.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#download">
+          <svg><use href="#icon-download"/></svg>
+          Download for Windows
+        </a>
+
+        <a class="btn btn-secondary" href="#how">Watch how it works</a>
+      </div>
+
+      <div class="hero-facts">
+        <span>No account</span>
+        <span>Runs locally</span>
+        <span>Portable app</span>
+        <span>Starts with Windows</span>
+      </div>
+    </div>
+
+    <div class="pc-demo" aria-label="Animated demonstration of GlassIsland">
+      <div class="monitor">
+        <div class="screen">
+          <div class="wallpaper"></div>
+
+          <div class="desktop-icons" aria-hidden="true">
+            <span class="desktop-icon"><i></i>Projects</span>
+            <span class="desktop-icon"><i></i>Pictures</span>
+            <span class="desktop-icon"><i></i>Recycle Bin</span>
+          </div>
+
+          <div class="cursor" id="demoCursor">
+            <svg viewBox="0 0 18 23">
+              <path d="M1 1 7.7 19l2.6-6.7 6.6-2.6z" fill="#fff" stroke="#050505" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="island-shell" id="heroIslandShell" data-hidden="false">
+            <div class="edge-glow"></div>
+
+            <div class="island" id="heroIsland" data-state="compact">
+
+              <div class="island-content compact-content">
+                <span class="battery-dot"></span>
+                <span class="compact-divider"></span>
+                <span>FRI</span>
+              </div>
+
+              <div class="island-content music-content">
+                <div class="album-art">
+                  <svg><use href="#icon-music"/></svg>
+                </div>
+
+                <div class="track">
+                  <strong>Midnight City</strong>
+                  <span>M83</span>
+                </div>
+
+                <div class="wave" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+
+              <div class="island-content expanded-content">
+                <div class="island-topline">
+                  <button class="back-button" type="button">
+                    <svg><use href="#icon-chevron"/></svg>
+                    Back
+                  </button>
+
+                  <span class="now-playing-label">Now playing</span>
+                </div>
+
+                <div class="track-large">
+                  <div class="album-art">
+                    <svg><use href="#icon-music"/></svg>
+                  </div>
+
+                  <div class="track">
+                    <strong>Midnight City</strong>
+                    <span>M83 · Spotify</span>
+                  </div>
+                </div>
+
+                <div class="player-controls">
+                  <button aria-label="Previous">
+                    <svg><use href="#icon-prev"/></svg>
+                  </button>
+
+                  <button class="play" aria-label="Play">
+                    <svg><use href="#icon-play"/></svg>
+                  </button>
+
+                  <button aria-label="Next">
+                    <svg><use href="#icon-next"/></svg>
+                  </button>
+                </div>
+
+                <div class="island-card">
+                  <div class="slider-row">
+                    <svg><use href="#icon-volume"/></svg>
+                    <div class="slider-track"><span class="slider-fill"></span></div>
+                    <span>64</span>
+                  </div>
+
+                  <div class="slider-row">
+                    <svg><use href="#icon-sun"/></svg>
+                    <div class="slider-track"><span class="slider-fill" style="width:78%"></span></div>
+                    <span>78</span>
+                  </div>
+                </div>
+
+                <div class="island-card">
+                  <div class="light-segments">
+                    <span>Off</span>
+                    <span>Solid</span>
+                    <span>Dual</span>
+                    <span class="selected">RGB</span>
+                  </div>
+                </div>
+
+                <div class="island-card">
+                  <div class="quick-dock">
+                    <button class="app-logo logo-vscode" data-label="VS Code" aria-label="Open Visual Studio Code">
+                      <svg><use href="#logo-vscode"/></svg>
+                    </button>
+
+                    <button class="app-logo logo-youtube" data-label="YouTube" aria-label="Open YouTube">
+                      <svg><use href="#logo-youtube"/></svg>
+                    </button>
+
+                    <button class="app-logo logo-spotify" data-label="Spotify" aria-label="Open Spotify">
+                      <svg><use href="#logo-spotify"/></svg>
+                    </button>
+
+                    <button class="app-logo logo-edge" data-label="Edge" aria-label="Open Microsoft Edge">
+                      <svg><use href="#logo-edge"/></svg>
+                    </button>
+
+                    <button class="app-logo add-app" data-label="Add app" aria-label="Add an app">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button class="external-hide" id="heroHideButton" type="button" aria-label="Hide GlassIsland" title="Hide GlassIsland">
+              <svg><use id="heroHideSymbol" href="#icon-eye-off"/></svg>
+            </button>
+          </div>
+
+          <div class="taskbar" aria-hidden="true">
+            <span class="taskbar-app"><svg><use href="#icon-windows"/></svg></span>
+            <span class="taskbar-app"><svg><use href="#logo-edge"/></svg></span>
+            <span class="taskbar-app"><svg><use href="#logo-vscode"/></svg></span>
+            <span class="taskbar-app"><svg><use href="#logo-youtube"/></svg></span>
+            <span class="taskbar-app"><svg><use href="#logo-spotify"/></svg></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="monitor-neck"></div>
+      <div class="monitor-base"></div>
+
+      <p class="demo-caption" id="demoCaption">
+        Compact and quiet until <strong>something starts playing</strong>.
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<div class="trust-strip">
+  <div class="wrap trust-grid">
+    <div class="trust-item">
+      <strong>0 ms</strong>
+      <span>Hover open delay</span>
+    </div>
+
+    <div class="trust-item">
+      <strong>1 second</strong>
+      <span>Leave-to-close timing</span>
+    </div>
+
+    <div class="trust-item">
+      <strong>Local only</strong>
+      <span>No account or cloud</span>
+    </div>
+
+    <div class="trust-item">
+      <strong>Ctrl + Alt + I</strong>
+      <span>Global show and hide</span>
+    </div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-heading reveal">
+      <div class="eyebrow">Features</div>
+      <h2>Windows controls, contained in one island.</h2>
+      <p>GlassIsland stays compact at the top of your primary display, then expands into a focused control surface without covering your desktop.</p>
+    </div>
+
+    <div class="feature-grid">
+
+      <article class="feature-card wide reveal">
+        <div class="feature-icon">
+          <svg><use href="#icon-music"/></svg>
+        </div>
+
+        <h3>Live Windows media</h3>
+        <p>See the active track and control supported sessions from Spotify, YouTube, Apple Music and compatible browsers.</p>
+
+        <div class="feature-visual">
+          <div class="static-music">
+            <div class="album-art">
+              <svg><use href="#icon-music"/></svg>
+            </div>
+
+            <div class="track">
+              <strong>Midnight City</strong>
+              <span>M83 · Spotify</span>
+            </div>
+
+            <div class="wave">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature-card wide reveal">
+        <div class="feature-icon">
+          <svg><use href="#icon-volume"/></svg>
+        </div>
+
+        <h3>Real volume and brightness</h3>
+        <p>Adjust the Windows master volume and supported display brightness without leaving the app you are using.</p>
+
+        <div class="feature-visual">
+          <div class="static-sliders">
+            <div class="slider-row">
+              <svg><use href="#icon-volume"/></svg>
+              <div class="slider-track"><span class="slider-fill"></span></div>
+              <span>64</span>
+            </div>
+
+            <div class="slider-row">
+              <svg><use href="#icon-sun"/></svg>
+              <div class="slider-track"><span class="slider-fill" style="width:78%"></span></div>
+              <span>78</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon">
+          <svg><use href="#icon-apps"/></svg>
+        </div>
+
+        <h3>Quick-launch dock</h3>
+        <p>Add executable files or Windows shortcuts. GlassIsland saves them and extracts their real app icons.</p>
+
+        <div class="feature-visual">
+          <div class="static-dock">
+            <button class="app-logo logo-vscode" data-label="VS Code" aria-label="Visual Studio Code">
+              <svg><use href="#logo-vscode"/></svg>
+            </button>
+
+            <button class="app-logo logo-youtube" data-label="YouTube" aria-label="YouTube">
+              <svg><use href="#logo-youtube"/></svg>
+            </button>
+
+            <button class="app-logo logo-spotify" data-label="Spotify" aria-label="Spotify">
+              <svg><use href="#logo-spotify"/></svg>
+            </button>
+
+            <button class="app-logo logo-edge" data-label="Edge" aria-label="Microsoft Edge">
+              <svg><use href="#logo-edge"/></svg>
+            </button>
+
+            <button class="app-logo add-app" data-label="Add app" aria-label="Add app">+</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon">
+          <svg><use href="#icon-light"/></svg>
+        </div>
+
+        <h3>Balanced RGB edge lighting</h3>
+        <p>Choose Off, Solid, Dual or a smooth RGB cycle. The glow is brighter and clearer, while the centre of the island stays completely black.</p>
+
+        <div class="feature-visual">
+          <div class="ring-demo"></div>
+        </div>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon">
+          <svg><use href="#icon-power"/></svg>
+        </div>
+
+        <h3>Ready when Windows starts</h3>
+        <p>GlassIsland can start automatically at sign-in, remain available in the system tray and stay above other windows.</p>
+
+        <div class="feature-visual">
+          <div class="compact-with-hide">
+            <div class="compact-static">
+              <span class="battery-dot"></span>
+              <span class="compact-divider"></span>
+              <span>FRI</span>
+            </div>
+
+            <button class="hide-static" aria-label="Hide">
+              <svg><use href="#icon-eye-off"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-heading center reveal">
+      <div class="eyebrow">How it works</div>
+      <h2>Three states. One continuous motion.</h2>
+      <p>The island changes shape instead of opening separate pages, keeping every important control close to the top of the screen.</p>
+    </div>
+
+    <div class="state-grid">
+
+      <article class="state-card reveal">
+        <span class="state-number">01 · COMPACT</span>
+
+        <div class="state-demo">
+          <div class="compact-with-hide">
+            <div class="compact-static">
+              <span class="battery-dot"></span>
+              <span class="compact-divider"></span>
+              <span>FRI</span>
+            </div>
+
+            <button class="hide-static" aria-label="Hide GlassIsland">
+              <svg><use href="#icon-eye-off"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <h3>Quiet by default</h3>
+        <p>The compact bar shows the weekday and battery status. Its hide button sits outside the bar, so clicking it never opens the island.</p>
+      </article>
+
+      <article class="state-card reveal">
+        <span class="state-number">02 · MEDIA</span>
+
+        <div class="state-demo">
+          <div class="music-static">
+            <div class="album-art">
+              <svg><use href="#icon-music"/></svg>
+            </div>
+
+            <div class="track">
+              <strong>Midnight City</strong>
+              <span>M83</span>
+            </div>
+
+            <div class="wave">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+
+        <h3>Media appears automatically</h3>
+        <p>When a supported Windows media session starts, the compact shape widens to show the track, artist and animated waveform.</p>
+      </article>
+
+      <article class="state-card reveal">
+        <span class="state-number">03 · EXPANDED</span>
+
+        <div class="state-demo">
+          <div class="expanded-static">
+            <div class="track-large">
+              <div class="album-art">
+                <svg><use href="#icon-music"/></svg>
+              </div>
+
+              <div class="track">
+                <strong>Midnight City</strong>
+                <span>M83 · Spotify</span>
+              </div>
+            </div>
+
+            <div class="player-controls" style="margin-top:12px">
+              <button aria-label="Previous"><svg><use href="#icon-prev"/></svg></button>
+              <button class="play" aria-label="Play"><svg><use href="#icon-play"/></svg></button>
+              <button aria-label="Next"><svg><use href="#icon-next"/></svg></button>
+            </div>
+
+            <div class="island-card">
+              <div class="slider-row">
+                <svg><use href="#icon-volume"/></svg>
+                <div class="slider-track"><span class="slider-fill"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Hover to open instantly</h3>
+        <p>Move the cursor onto the bar for immediate access. Move away and the island closes after one second.</p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section id="controls">
+  <div class="wrap">
+
+    <div class="control-row reveal">
+      <div class="control-copy">
+        <div class="eyebrow">Interaction</div>
+        <h2>Open instantly. Close without delay bugs.</h2>
+        <p>The island responds as soon as the pointer arrives. Leaving starts one predictable one-second timer, while entering again cancels it immediately.</p>
+
+        <ul class="check-list">
+          <li><svg><use href="#icon-check"/></svg>0 ms hover-open delay</li>
+          <li><svg><use href="#icon-check"/></svg>1000 ms leave-to-close timer</li>
+          <li><svg><use href="#icon-check"/></svg>420 ms spring-shaped morph animation</li>
+          <li><svg><use href="#icon-check"/></svg>Back-button lock prevents accidental reopening</li>
+        </ul>
+      </div>
+
+      <div class="control-visual">
+        <div class="expanded-static" style="width:330px">
+          <div class="island-topline">
+            <span class="back-button">
+              <svg><use href="#icon-chevron"/></svg>
+              Back
+            </span>
+
+            <span class="now-playing-label">Now playing</span>
+          </div>
+
+          <div class="track-large" style="margin-top:13px">
+            <div class="album-art">
+              <svg><use href="#icon-music"/></svg>
+            </div>
+
+            <div class="track">
+              <strong>Midnight City</strong>
+              <span>M83 · Spotify</span>
+            </div>
+          </div>
+
+          <div class="player-controls" style="margin:13px 0">
+            <button aria-label="Previous"><svg><use href="#icon-prev"/></svg></button>
+            <button class="play" aria-label="Play"><svg><use href="#icon-play"/></svg></button>
+            <button aria-label="Next"><svg><use href="#icon-next"/></svg></button>
+          </div>
+
+          <div class="island-card">
+            <div class="slider-row">
+              <svg><use href="#icon-volume"/></svg>
+              <div class="slider-track"><span class="slider-fill"></span></div>
+              <span>64</span>
+            </div>
+
+            <div class="slider-row">
+              <svg><use href="#icon-sun"/></svg>
+              <div class="slider-track"><span class="slider-fill" style="width:78%"></span></div>
+              <span>78</span>
+            </div>
+          </div>
+
+          <div class="island-card">
+            <div class="quick-dock">
+              <button class="app-logo logo-vscode" data-label="VS Code">
+                <svg><use href="#logo-vscode"/></svg>
+              </button>
+
+              <button class="app-logo logo-youtube" data-label="YouTube">
+                <svg><use href="#logo-youtube"/></svg>
+              </button>
+
+              <button class="app-logo logo-spotify" data-label="Spotify">
+                <svg><use href="#logo-spotify"/></svg>
+              </button>
+
+              <button class="app-logo logo-edge" data-label="Edge">
+                <svg><use href="#logo-edge"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-row reverse reveal">
+      <div class="control-copy">
+        <div class="eyebrow">Edge lighting</div>
+        <h2>Brighter colour around the edge. Pure black inside.</h2>
+        <p>The RGB light is clear enough to see without becoming distracting. Colour moves slowly around the outside rim while the island itself remains solid black and readable.</p>
+
+        <div class="mode-picker" id="modePicker">
+          <button data-mode="off">Off</button>
+          <button data-mode="solid">Solid</button>
+          <button data-mode="dual">Dual</button>
+          <button class="selected" data-mode="rgb">RGB</button>
+        </div>
+      </div>
+
+      <div class="control-visual">
+        <div class="edge-demo-shell" id="edgeDemo" data-mode="rgb">
+          <div class="edge-demo-glow"></div>
+
+          <div class="edge-demo-island">
+            <div class="album-art">
+              <svg><use href="#icon-music"/></svg>
+            </div>
+
+            <div class="track">
+              <strong>Midnight City</strong>
+              <span>M83</span>
+            </div>
+
+            <div class="wave">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-row reveal">
+      <div class="control-copy">
+        <div class="eyebrow">Privacy</div>
+        <h2>Your controls stay on your PC.</h2>
+        <p>GlassIsland communicates with Windows media, audio and brightness services on your computer. Your selected quick-launch apps are stored locally in the app's user-data folder.</p>
+
+        <ul class="check-list">
+          <li><svg><use href="#icon-check"/></svg>No sign-in or subscription</li>
+          <li><svg><use href="#icon-check"/></svg>No cloud-based app list</li>
+          <li><svg><use href="#icon-check"/></svg>Portable Windows executable</li>
+        </ul>
+      </div>
+
+      <div class="control-visual privacy-visual">
+        <img
+          class="privacy-image"
+          src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1600&q=80"
+          alt="A Windows development workspace with a computer and code editor"
+        >
+
+        <div class="privacy-message">
+          <div class="privacy-shield">
+            <svg><use href="#icon-shield"/></svg>
+          </div>
+
+          <div>
+            <h3>Stored locally on your PC</h3>
+            <p>No account, remote dashboard or cloud-based app library.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="section-heading reveal">
+      <div class="eyebrow">Download</div>
+      <h2>Portable and ready to run.</h2>
+      <p>Keep the executable in a permanent folder, run it once and use the tray menu whenever you need to show, hide or quit GlassIsland.</p>
+    </div>
+
+    <div class="download-grid">
+      <div class="download-card reveal">
+        <div class="windows-icon">
+          <svg><use href="#icon-windows"/></svg>
+        </div>
+
+        <h3>GlassIsland for Windows</h3>
+        <p>Portable 64-bit executable for supported Windows 10 and Windows 11 PCs.</p>
+        <span class="download-meta">Version 4 · GlassIsland.exe</span>
+
+        <a class="btn btn-primary"
+   href="https://github.com/bhavsarkrupa6-creator/GlassIsland/releases/download/v7.0.2/GlassIsland-Setup.exe"
+   rel="noopener">
+  <svg><use href="#icon-download"/></svg>
+  Install GlassIsland
+</a>
+      </div>
+
+      <div class="install-steps reveal">
+        <div class="install-step">
+          <span class="install-step-number">1</span>
+
+          <div>
+            <h3>Choose a permanent folder</h3>
+            <p>Keep GlassIsland.exe in a location such as C:\GlassIsland so Windows startup can continue finding it.</p>
+          </div>
+        </div>
+
+        <div class="install-step">
+          <span class="install-step-number">2</span>
+
+          <div>
+            <h3>Run the executable</h3>
+            <p>The first launch can take several seconds. Windows may show a warning because the current build is unsigned.</p>
+          </div>
+        </div>
+
+        <div class="install-step">
+          <span class="install-step-number">3</span>
+
+          <div>
+            <h3>Use the top-centre island</h3>
+            <p>Hover over the compact bar to open the controls. Move away and it closes after one second.</p>
+          </div>
+        </div>
+
+        <div class="warning">
+          <svg><use href="#icon-info"/></svg>
+          <span>If SmartScreen appears, select More info and Run anyway only when the file came from the official GlassIsland download page.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="support">
+  <div class="wrap">
+    <div class="section-heading reveal">
+      <div class="eyebrow">Support</div>
+      <h2>Common controls and quick fixes.</h2>
+    </div>
+
+    <div class="support-grid">
+      <div class="shortcut-list reveal">
+        <div class="shortcut">
+          <span>Show or hide GlassIsland</span>
+          <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>I</kbd></span>
+        </div>
+
+        <div class="shortcut">
+          <span>Open expanded controls</span>
+          <span class="keys"><kbd>Hover</kbd></span>
+        </div>
+
+        <div class="shortcut">
+          <span>Return to compact</span>
+          <span class="keys"><kbd>Back</kbd></span>
+        </div>
+
+        <div class="shortcut">
+          <span>Hide without opening</span>
+          <span class="keys"><kbd>Outside eye button</kbd></span>
+        </div>
+
+        <div class="shortcut">
+          <span>Quit completely</span>
+          <span class="keys"><kbd>Tray</kbd><kbd>Quit</kbd></span>
+        </div>
+      </div>
+
+      <div class="faq reveal">
+        <details open>
+          <summary>GlassIsland disappeared. How do I restore it?</summary>
+          <p>Press Ctrl + Alt + I, or open the GlassIsland tray menu near the Windows clock and choose Show.</p>
+        </details>
+
+        <details>
+          <summary>Why is music not appearing?</summary>
+          <p>Start playback and check whether the app exposes a media session to Windows. Spotify and modern browsers normally provide compatible media controls.</p>
+        </details>
+
+        <details>
+          <summary>Why does brightness not change?</summary>
+          <p>Laptop displays generally work through Windows brightness controls. External monitors may require DDC/CI to be enabled in the monitor's built-in menu.</p>
+        </details>
+
+        <details>
+          <summary>Why did Windows show a warning?</summary>
+          <p>The current portable build is not signed with a paid code-signing certificate, so SmartScreen may ask for confirmation before the first launch.</p>
+        </details>
+
+        <details>
+          <summary>How do I remove GlassIsland?</summary>
+          <p>Quit it from the tray, disable its startup entry if necessary, and delete the folder containing GlassIsland.exe.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="creator">
+  <div class="wrap creator-grid">
+    <div class="creator-copy reveal">
+      <div class="eyebrow">Independent Windows project</div>
+      <h2>Designed to feel native, not distracting.</h2>
+      <p>GlassIsland combines an Electron interface with Windows helper scripts for media, audio, brightness and app-icon handling. The interface is kept small, dark and focused so it can remain above other windows without taking over the desktop.</p>
+    </div>
+
+    <div class="creator-card reveal">
+      <div class="creator-initials">SB</div>
+      <blockquote>Controls should arrive when they are useful and disappear when the work continues.</blockquote>
+      <cite>Shlok Bhavsar · GlassIsland creator</cite>
+      <div class="creator-ring"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+
+      <div class="footer-intro">
+        <a class="brand" href="#home">
+          <span class="brand-mark"></span>
+          GlassIsland
+        </a>
+
+        <p>A Dynamic Island-style media and system control surface for Windows 10 and Windows 11.</p>
+      </div>
+
+      <div class="footer-column">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#controls">Controls</a>
+      </div>
+
+      <div class="footer-column">
+        <h4>Get GlassIsland</h4>
+        <a href="#download">Download</a>
+        <a href="#download">Install steps</a>
+        <a href="#support">Support</a>
+      </div>
+
+      <div class="footer-column">
+        <h4>Project</h4>
+        <a href="#creator">About</a>
+        <a href="#home">Overview</a>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Shlok Bhavsar. GlassIsland.</span>
+      <span>Independent project. Not affiliated with Apple Inc. or Microsoft.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const menuButton = document.getElementById("menuButton");
+const navLinks = document.getElementById("navLinks");
+
+menuButton.addEventListener("click", () => {
+  const isOpen = navLinks.classList.toggle("open");
+  menuButton.setAttribute("aria-expanded", String(isOpen));
+  document.body.classList.toggle("menu-open", isOpen);
+});
+
+navLinks.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", () => {
+    navLinks.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  });
+});
+
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting){
+      entry.target.classList.add("visible");
+      revealObserver.unobserve(entry.target);
+    }
+  });
+},{
+  threshold:.12
+});
+
+document.querySelectorAll(".reveal").forEach(element => {
+  revealObserver.observe(element);
+});
+
+const sections = [...document.querySelectorAll("main section[id]")];
+const navigationItems = [...navLinks.querySelectorAll("a")];
+
+const sectionObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if(!entry.isIntersecting) return;
+
+    navigationItems.forEach(item => {
+      item.classList.toggle(
+        "active",
+        item.getAttribute("href") === "#" + entry.target.id
+      );
+    });
+  });
+},{
+  rootMargin:"-38% 0px -56% 0px"
+});
+
+sections.forEach(section => sectionObserver.observe(section));
+
+const heroIsland = document.getElementById("heroIsland");
+const heroIslandShell = document.getElementById("heroIslandShell");
+const heroHideButton = document.getElementById("heroHideButton");
+const heroHideSymbol = document.getElementById("heroHideSymbol");
+const demoCursor = document.getElementById("demoCursor");
+const demoCaption = document.getElementById("demoCaption");
+
+let manualHover = false;
+let islandHidden = false;
+let leaveTimer = null;
+
+function setCaption(content){
+  demoCaption.style.opacity = "0";
+
+  window.setTimeout(() => {
+    demoCaption.innerHTML = content;
+    demoCaption.style.opacity = "1";
+  },160);
+}
+
+function moveCursor(left,top){
+  demoCursor.style.left = left;
+  demoCursor.style.top = top;
+}
+
+function sleep(milliseconds){
+  return new Promise(resolve => window.setTimeout(resolve,milliseconds));
+}
+
+async function runIslandDemo(){
+  while(true){
+    if(manualHover || islandHidden){
+      await sleep(400);
+      continue;
+    }
+
+    heroIsland.dataset.state = "compact";
+    moveCursor("73%","69%");
+    setCaption('Compact and quiet until <strong>something starts playing</strong>.');
+    await sleep(2100);
+
+    if(manualHover || islandHidden) continue;
+
+    heroIsland.dataset.state = "music";
+    setCaption('A Windows media session changes it into the <strong>music pill</strong>.');
+    await sleep(2350);
+
+    if(manualHover || islandHidden) continue;
+
+    moveCursor("49%","4%");
+    setCaption('The cursor arrives and the controls <strong>open instantly</strong>.');
+    await sleep(1000);
+
+    if(manualHover || islandHidden) continue;
+
+    heroIsland.dataset.state = "expanded";
+    await sleep(2800);
+
+    if(manualHover || islandHidden) continue;
+
+    moveCursor("27%","63%");
+    setCaption('After the cursor leaves, GlassIsland waits <strong>one second</strong>.');
+    await sleep(1000);
+
+    if(manualHover || islandHidden) continue;
+
+    heroIsland.dataset.state = "music";
+    setCaption('The island closes smoothly without <strong>delayed animation bugs</strong>.');
+    await sleep(2300);
+
+    if(manualHover || islandHidden) continue;
+
+    heroIsland.dataset.state = "compact";
+    setCaption('Playback ends and GlassIsland returns to its <strong>compact state</strong>.');
+    await sleep(1900);
+  }
+}
+
+heroIsland.addEventListener("mouseenter",() => {
+  if(islandHidden) return;
+
+  manualHover = true;
+  window.clearTimeout(leaveTimer);
+  heroIsland.dataset.state = "expanded";
+  setCaption('Hovering opens the controls with <strong>no waiting</strong>.');
+});
+
+heroIsland.addEventListener("mouseleave",() => {
+  if(islandHidden) return;
+
+  window.clearTimeout(leaveTimer);
+
+  leaveTimer = window.setTimeout(() => {
+    heroIsland.dataset.state = "compact";
+    setCaption('Leaving closes the controls after <strong>exactly one second</strong>.');
+
+    window.setTimeout(() => {
+      manualHover = false;
+    },1200);
+  },1000);
+});
+
+heroHideButton.addEventListener("mouseenter",event => {
+  event.stopPropagation();
+  window.clearTimeout(leaveTimer);
+});
+
+heroHideButton.addEventListener("click",event => {
+  event.preventDefault();
+  event.stopPropagation();
+
+  islandHidden = !islandHidden;
+  manualHover = islandHidden;
+  heroIslandShell.dataset.hidden = String(islandHidden);
+
+  if(islandHidden){
+    heroHideSymbol.setAttribute("href","#icon-eye");
+    heroHideButton.setAttribute("aria-label","Show GlassIsland");
+    heroHideButton.setAttribute("title","Show GlassIsland");
+    setCaption('The outside button hides GlassIsland <strong>without opening the bar</strong>.');
+  }else{
+    heroHideSymbol.setAttribute("href","#icon-eye-off");
+    heroHideButton.setAttribute("aria-label","Hide GlassIsland");
+    heroHideButton.setAttribute("title","Hide GlassIsland");
+    heroIsland.dataset.state = "compact";
+    setCaption('GlassIsland is visible again in its <strong>compact state</strong>.');
+
+    window.setTimeout(() => {
+      manualHover = false;
+    },1500);
+  }
+});
+
+runIslandDemo();
+
+const edgeDemo = document.getElementById("edgeDemo");
+const modeButtons = document.querySelectorAll("#modePicker button");
+
+modeButtons.forEach(button => {
+  button.addEventListener("click",() => {
+    modeButtons.forEach(item => item.classList.remove("selected"));
+    button.classList.add("selected");
+    edgeDemo.dataset.mode = button.dataset.mode;
+  });
+});
+
+document.querySelectorAll(".app-logo").forEach(app => {
+  app.addEventListener("click",() => {
+    app.animate(
+      [
+        {transform:"translateY(-3px) scale(1.05)"},
+        {transform:"translateY(0) scale(.92)"},
+        {transform:"translateY(-2px) scale(1.04)"},
+        {transform:"translateY(0) scale(1)"}
+      ],
+      {
+        duration:380,
+        easing:"cubic-bezier(.32,.72,0,1)"
+      }
+    );
+  });
+});
+</script>
+
+</body>
+</html>
