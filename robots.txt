@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://glass-island.vercel.app/sitemap.xml
